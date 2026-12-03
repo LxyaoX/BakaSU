@@ -558,8 +558,6 @@
     <string name="dynamic_manager_grant_confirm_message">سيصبح التطبيق المختار هو \"المدير الديناميكي\" (dynamic manager). وإذا كان هناك مدير ديناميكي مُعدّ مسبقاً، فسيتم إلغاؤه على الفور.\n\nيمنح هذا الإجراء أعلى مستوى من الصلاحيات على هذا الجهاز. إذا كنت لا تدرك ما يعنيه ذلك، فيُرجى إلغاء العملية.</string>
     <string name="dynamic_manager_clear_confirm_title">حذف المدير الديناميكي</string>
     <string name="dynamic_manager_clear_confirm_message">هل أنت متأكد من رغبتك في مسح إعدادات المدير الديناميكي؟</string>
-    <string name="enable_floating_bottom_bar">شريط سفلي عائم</string>
-    <string name="enable_floating_bottom_bar_summary">استخدم شريطاً سفلياً عائماً على طراز Apple.</string>
     <string name="ak3_select_zip">اختر ملف AnyKernel3 المضغوط لتثبيته</string>
     <string name="install_upload_lkm_file_summary">استخدم ملف .ko مخصصاً بدلاً من وحدة النواة القابلة للتحميل (LKM) المدمجة</string>
     <string name="skip_ksud">لا تثبت ksud</string>

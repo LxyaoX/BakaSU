@@ -150,7 +150,6 @@ class ThemeConfig(
             _isEnableBlurExp.value = value
         }
     var isUseBackgroundSeedColor by mutableStateOf(false)
-    var bottomBarStyle by mutableStateOf(BottomBarStyle.MATERIAL3_EXPRESSIVE)
 
     fun resetBackgroundState() {
         backgroundImageLoaded = false
@@ -230,11 +229,6 @@ class BackgroundManager(
     fun saveEnableBlurExp(enable: Boolean) {
         config.isEnableBlurExp = enable
         settings.putBoolean("enable_blur_exp", enable)
-    }
-
-    fun saveBottomBarStyle(style: BottomBarStyle) {
-        config.bottomBarStyle = style
-        settings.putInt("bottom_bar_style", style.ordinal)
     }
 
     fun saveUseBackgroundSeedColor(enable: Boolean) {
@@ -461,7 +455,6 @@ private fun ThemeInitializer(
             themeConfig.dynamicColorSpec,
         )
         themeConfig.isEnableBlur = settings.getBoolean("enable_blur", false)
-        themeConfig.bottomBarStyle = BottomBarStyle.fromOrdinal(settings.getInt("bottom_bar_style", 0))
         cardConfig.load()
         backgroundManager.loadCustomBackground()
     }
@@ -1095,7 +1088,7 @@ private fun BackdropEffectScope.stretchOverscrollCompensationEffect(
     boundsInBackground: Rect,
     compensation: StretchBitmapCompensation,
 ) {
-    val inputScale = downscaleFactor.coerceAtLeast(1).toFloat()
+    val inputScale = downscaleFactor.coerceAtLeast(1f)
     val inputPadding = padding
 
     runtimeShaderEffect(

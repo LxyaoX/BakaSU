@@ -558,8 +558,6 @@
     <string name="manager_update_details">সংস্করণ: %1$s (%2$d)\nআর্কিটেকচার: %3$s</string>
     <string name="settings_check_beta_update">বেটা আপডেট পরীক্ষা করুন</string>
     <string name="settings_check_beta_update_summary">মেইন ব্রাঞ্চ থেকে বেটা বিল্ড স্বয়ংক্রিয়ভাবে পরীক্ষা করুন</string>
-    <string name="enable_floating_bottom_bar">ফ্লোটিং নিচের বার</string>
-    <string name="enable_floating_bottom_bar_summary">Apple-স্টাইল ফ্লোটিং নিচের বার ব্যবহার করুন।</string>
     <string name="ak3_select_zip">ফ্ল্যাশ করার জন্য একটি AnyKernel3 জিপ ফাইল নির্বাচন করুন</string>
     <string name="install_upload_lkm_file_summary">বিল্ট-ইন LKM-এর পরিবর্তে কাস্টম .ko ফাইল ব্যবহার করুন</string>
     <string name="skip_ksud">ksud ইনস্টল করবেন না</string>

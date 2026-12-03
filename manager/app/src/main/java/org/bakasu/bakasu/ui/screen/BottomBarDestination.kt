@@ -18,14 +18,12 @@ import org.bakasu.bakasu.ui.screen.main.SuperUserPage
 enum class BottomBarDestination(
     val direction: @Composable (bottomPadding: Dp) -> Unit,
     @param:StringRes val label: Int,
-    val iconSelected: ImageVector,
-    val iconNotSelected: ImageVector,
+    val icon: ImageVector,
     val rootRequired: Boolean,
 ) {
     Home(
         { bottomPadding -> HomePage(bottomPadding) },
         R.string.home,
-        Icons.TwoTone.Home,
         Icons.TwoTone.Home,
         false,
     ),
@@ -33,20 +31,17 @@ enum class BottomBarDestination(
         { bottomPadding -> SuperUserPage(bottomPadding) },
         R.string.superuser,
         Icons.TwoTone.AdminPanelSettings,
-        Icons.TwoTone.AdminPanelSettings,
         true,
     ),
     Module(
         { bottomPadding -> ModulePage(bottomPadding) },
         R.string.module,
         Icons.TwoTone.Extension,
-        Icons.TwoTone.Extension,
         true,
     ),
     Settings(
         { bottomPadding -> SettingsPage(bottomPadding) },
         R.string.settings,
-        Icons.TwoTone.Settings,
         Icons.TwoTone.Settings,
         false,
     ),

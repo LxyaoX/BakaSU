@@ -119,7 +119,7 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
+import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 
 @Composable
 fun NavContainer(
@@ -666,9 +666,7 @@ private fun ManagerNavEntry(
 
         CompositionLocalProvider(
             LocalPortraitState provides isPortrait,
-            LocalBlurState provides rememberMaterial3BlurBackdrop(
-                enableBlur = useBlur,
-            ),
+            LocalBlurState provides rememberContentBackdrop(enableBlur = useBlur),
             LocalSnackbarHost provides snackBarHostState,
             LocalBackgroundBlurAnchor provides backgroundBlurAnchorCoordinates,
         ) {
@@ -741,14 +739,14 @@ private fun Route.Flash.toFlashIt(): FlashIt = when (flashType) {
 }
 
 /**
- * Remember a LayerBackdrop for Material 3 with a surfaceContainer background
- * to prevent alpha-blending artifacts.
+ * Remember the [LayerBackdrop] that records page content for blur and glass sampling,
+ * with a surfaceContainer background to prevent alpha-blending artifacts.
  *
  * @param enableBlur Whether the blur effect is globally enabled.
  * @return A LayerBackdrop instance if supported and enabled, null otherwise.
  */
 @Composable
-fun rememberMaterial3BlurBackdrop(
+fun rememberContentBackdrop(
     enableBlur: Boolean,
     pagerState: PagerState? = null,
     pagerPage: Int? = null,

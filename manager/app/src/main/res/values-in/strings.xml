@@ -537,8 +537,6 @@
     <string name="require_manager_version">Diperlukan pembaruan dari manajer</string>
     <string name="require_kernel_version">Diperlukan pembaruan kernel. Ketuk untuk menginstal.</string>
     <string name="require_kernel_version_gki">Diperlukan pembaruan kernel</string>
-    <string name="enable_floating_bottom_bar">Bilah bawah yang mengambang</string>
-    <string name="enable_floating_bottom_bar_summary">Gunakan bilah bawah mengambang bergaya Apple.</string>
     <string name="ak3_select_zip">Pilih berkas zip AnyKernel3 untuk di-flash</string>
     <string name="install_upload_lkm_file_summary">Gunakan berkas .ko khusus sebagai pengganti LKM bawaan</string>
     <string name="skip_ksud">Jangan menginstal ksud</string>

@@ -11,6 +11,7 @@ plugins {
 }
 
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
+val androidCompileSdkMinorVersion = rootProject.extra["androidCompileSdkMinorVersion"] as Int
 val androidCompileNdkVersion = rootProject.extra["androidCompileNdkVersion"] as String
 val androidBuildToolsVersion = rootProject.extra["androidBuildToolsVersion"] as String
 val androidMinSdkVersion = rootProject.extra["androidMinSdkVersion"] as Int
@@ -125,6 +126,7 @@ android {
     }
 
     compileSdk = androidCompileSdkVersion
+    compileSdkMinor = androidCompileSdkMinorVersion
     ndkVersion = androidCompileNdkVersion
     buildToolsVersion = androidBuildToolsVersion
 
@@ -228,6 +230,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.material)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.nav)
 

@@ -528,8 +528,6 @@
     <string name="sort_update_time">Güncelleme zamanı</string>
     <string name="sort_size">Boyut</string>
     <string name="reverse_order">Ters sırala</string>
-    <string name="enable_floating_bottom_bar">Yüzen alt çubuk</string>
-    <string name="enable_floating_bottom_bar_summary">Apple tarzı yüzen alt çubuğu kullan.</string>
     <string name="advanced_options">Gelişmiş Seçenekler</string>
     <string name="allow_shell">Kabuğ\'a her zaman kök erişimi ver</string>
     <string name="allow_shell_summary">Her zaman ADB Shell\'in root komutuna erişmesine izin vermek. Gerekli olmadığı sürece bunu etkinleştirmeyiniz.</string>

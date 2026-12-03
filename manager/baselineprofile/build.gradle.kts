@@ -14,6 +14,7 @@ val androidTargetCompatibility = rootProject.extra["androidTargetCompatibility"]
 android {
     namespace = "org.bakasu.bakasu.baselineprofile"
     compileSdk = androidCompileSdkVersion
+    compileSdkMinor = rootProject.extra["androidCompileSdkMinorVersion"] as Int
 
     defaultConfig {
         minSdk = androidMinSdkVersion

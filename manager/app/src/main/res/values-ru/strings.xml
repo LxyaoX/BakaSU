@@ -528,8 +528,6 @@
     <string name="sort_update_time">Время обновления</string>
     <string name="sort_size">Размер</string>
     <string name="reverse_order">Обратный порядок</string>
-    <string name="enable_floating_bottom_bar">Плавающая нижняя панель</string>
-    <string name="enable_floating_bottom_bar_summary">Использовать Apple-стиль для плавающей нижней панели.</string>
     <string name="settings_soft_reboot">Мягкая перезагрузка вместо полной перезагрузки</string>
     <string name="settings_soft_reboot_summary">Используйте мягкую перезагрузку вместо полной перезагрузки при установке, обновлении или переключении модулей.</string>
     <string name="advanced_options">Расширенные опции</string>
