@@ -21,7 +21,7 @@ import org.bakasu.bakasu.ui.theme.LocalBackgroundRenderState
 import org.bakasu.bakasu.ui.util.LocalPagerPage
 import org.bakasu.bakasu.ui.util.LocalPagerState
 import org.bakasu.bakasu.ui.util.PagerGestureNestedScrollConnection
-import org.bakasu.bakasu.ui.util.pagerGestureOverride
+import org.bakasu.bakasu.ui.util.horizontalPagerSwipeOverride
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 
 @Composable
@@ -60,11 +60,7 @@ fun HorizontalPagerWithInteraction(
     HorizontalPager(
         state = state,
         modifier = if (enableGestureOverride) {
-            modifier.pagerGestureOverride(
-                pagerState = state,
-                flingBehavior = flingBehavior ?: PagerDefaults.flingBehavior(state),
-                enabled = userScrollEnabled,
-            )
+            modifier.horizontalPagerSwipeOverride(state, enabled = userScrollEnabled)
         } else {
             modifier
         },

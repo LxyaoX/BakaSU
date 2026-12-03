@@ -151,7 +151,6 @@ fun MainScreen(
                     .fillMaxSize()
                     .pagerGestureOverride(
                         pagerState = pagerState,
-                        flingBehavior = flingBehavior,
                         mode = pagerMode,
                         enabled = userScrollEnabled,
                     ),
