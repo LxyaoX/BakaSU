@@ -528,8 +528,6 @@
     <string name="sort_update_time">Legutóbbi frissítés ideje szerint</string>
     <string name="sort_install_time">Telepítés ideje szerint</string>
     <string name="sort_name">Név szerint</string>
-    <string name="enable_floating_bottom_bar">Lebegő alsó sáv</string>
-    <string name="enable_floating_bottom_bar_summary">Apple iOS stílusú lebegő alsó sáv használata.</string>
     <string name="settings_soft_reboot_summary">Háttérrendszer újraindítása a készülék teljes újraindítása helyett modul telepítés, frissítés, vagy átkapcsolása után.</string>
     <string name="settings_soft_reboot">Háttérrendszer újraindítás teljes újraindítás helyett</string>
     <string name="advanced_options">Haladó beállítások</string>

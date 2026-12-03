@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -101,6 +100,7 @@ import org.bakasu.bakasu.ui.screen.themeSettings.ThemeSettingsScreen
 import org.bakasu.bakasu.ui.theme.BackgroundRenderState
 import org.bakasu.bakasu.ui.theme.LocalBackgroundRenderState
 import org.bakasu.bakasu.ui.theme.ThemeConfig
+import org.bakasu.bakasu.ui.theme.pageBackgroundColor
 import org.bakasu.bakasu.ui.util.LocalBackgroundBlurAnchor
 import org.bakasu.bakasu.ui.util.LocalBlurState
 import org.bakasu.bakasu.ui.util.LocalPermissionRequestInterface
@@ -113,13 +113,13 @@ import org.bakasu.bakasu.ui.viewmodel.SettingsViewModel
 import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
 
 @Composable
 fun NavContainer(
@@ -311,7 +311,7 @@ fun NavContainer(
             settings.predictiveBackAnimation == PredictiveBackAnimation.AOSP ||
                 settings.predictiveBackAnimation == PredictiveBackAnimation.Scale ||
                 settings.predictiveBackAnimation == PredictiveBackAnimation.KernelSUClassic
-        val backdropColor = MaterialTheme.colorScheme.surfaceContainer
+        val backdropColor = pageBackgroundColor
         val effects = remember(navCornerRadius, roundAllCorners, backdropColor) {
             NavDisplayEffects(
                 enableCornerClip = true,
@@ -658,17 +658,15 @@ private fun ManagerNavEntry(
                 }
             }
             .then(
-                if (backgroundRenderState.imagePainter == null) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier,
+                if (backgroundRenderState.imagePainter == null) Modifier.background(pageBackgroundColor) else Modifier,
             ),
     ) {
         val isPortrait = maxWidth < maxHeight || (maxHeight / maxWidth > 1.4f)
-        val surfaceContainer = MaterialTheme.colorScheme.surfaceContainer
+        val pageBackground = pageBackgroundColor
 
         CompositionLocalProvider(
             LocalPortraitState provides isPortrait,
-            LocalBlurState provides rememberMaterial3BlurBackdrop(
-                enableBlur = useBlur,
-            ),
+            LocalBlurState provides rememberContentBackdrop(enableBlur = useBlur),
             LocalSnackbarHost provides snackBarHostState,
             LocalBackgroundBlurAnchor provides backgroundBlurAnchorCoordinates,
         ) {
@@ -694,7 +692,7 @@ private fun ManagerNavEntry(
                         .drawWithContent {
                             drawContent()
                             drawRect(
-                                color = surfaceContainer.copy(
+                                color = pageBackground.copy(
                                     alpha = themeConfig.backgroundDim,
                                 ),
                             )
@@ -741,14 +739,14 @@ private fun Route.Flash.toFlashIt(): FlashIt = when (flashType) {
 }
 
 /**
- * Remember a LayerBackdrop for Material 3 with a surfaceContainer background
- * to prevent alpha-blending artifacts.
+ * Remember the [LayerBackdrop] that records page content for blur and glass sampling,
+ * with the page background to prevent alpha-blending artifacts.
  *
  * @param enableBlur Whether the blur effect is globally enabled.
  * @return A LayerBackdrop instance if supported and enabled, null otherwise.
  */
 @Composable
-fun rememberMaterial3BlurBackdrop(
+fun rememberContentBackdrop(
     enableBlur: Boolean,
     pagerState: PagerState? = null,
     pagerPage: Int? = null,
@@ -757,8 +755,7 @@ fun rememberMaterial3BlurBackdrop(
     val backgroundRenderState = LocalBackgroundRenderState.current
     if (!enableBlur || !isRenderEffectSupported()) return null
 
-    val backgroundColor =
-        MaterialTheme.colorScheme.surfaceContainer
+    val backgroundColor = pageBackgroundColor
     val layoutDirection = LocalLayoutDirection.current
     val backgroundAnchor = LocalBackgroundBlurAnchor.current
 

@@ -79,7 +79,7 @@ import org.bakasu.bakasu.ui.component.settings.SettingsChooseDialog
 import org.bakasu.bakasu.ui.component.settings.SettingsChooseWidget
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Route
-import org.bakasu.bakasu.ui.rememberMaterial3BlurBackdrop
+import org.bakasu.bakasu.ui.rememberContentBackdrop
 import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.blurSource
@@ -157,7 +157,7 @@ fun InstallScreen(
                 .blurSource(),
         ) { page ->
             CompositionLocalProvider(
-                LocalBlurState provides rememberMaterial3BlurBackdrop(
+                LocalBlurState provides rememberContentBackdrop(
                     enableBlur = themeConfig.isEnableBlur,
                     pagerState = pagerState,
                     pagerPage = page,

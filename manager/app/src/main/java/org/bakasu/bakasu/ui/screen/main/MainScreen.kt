@@ -3,14 +3,13 @@ package org.bakasu.bakasu.ui.screen.main
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,16 +25,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import org.bakasu.bakasu.ui.activity.component.NavigationBar
 import org.bakasu.bakasu.ui.component.HorizontalPagerWithInteraction
-import org.bakasu.bakasu.ui.rememberMaterial3BlurBackdrop
+import org.bakasu.bakasu.ui.rememberContentBackdrop
 import org.bakasu.bakasu.ui.screen.BottomBarDestination
 import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.theme.blurSource
@@ -45,13 +44,22 @@ import org.bakasu.bakasu.ui.util.LocalPagerState
 import org.bakasu.bakasu.ui.util.LocalPortraitState
 import org.bakasu.bakasu.ui.util.LocalSelectedPage
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
+import org.bakasu.bakasu.ui.util.PagerGestureNestedScrollConnection
+import org.bakasu.bakasu.ui.util.PagerInterceptionMode
+import org.bakasu.bakasu.ui.util.PagerNavigationSpringSpec
+import org.bakasu.bakasu.ui.util.pagerGestureOverride
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
-import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
-import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
-import top.yukonga.miuix.kmp.utils.pagerGestureOverride
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassNavigationRail
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
+import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
+
+/** Horizontal margin between the glass navigation bar and the screen edges. */
+private val NavigationBarHorizontalPadding = 24.dp
 
 @Composable
 fun MainScreen(
@@ -132,6 +140,10 @@ fun MainScreen(
         LocalHandlePageChange provides handlePageChange,
         LocalSelectedPage provides uiSelectedPage,
     ) {
+        val flingBehavior = PagerDefaults.flingBehavior(
+            state = pagerState,
+            snapAnimationSpec = PagerNavigationSpringSpec,
+        )
         val content = @Composable { paddingBottom: Dp ->
             HorizontalPagerWithInteraction(
                 enableGestureOverride = false,
@@ -152,17 +164,14 @@ fun MainScreen(
                         orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
                     )
                 },
-                flingBehavior = PagerDefaults.flingBehavior(
-                    state = pagerState,
-                    snapAnimationSpec = PagerNavigationSpringSpec,
-                ),
+                flingBehavior = flingBehavior,
             ) { pageIndex ->
                 if (pages.isEmpty()) return@HorizontalPagerWithInteraction
 
                 val snackBarHostState = remember { SnackbarHostState() }
                 CompositionLocalProvider(
                     LocalSnackbarHost provides snackBarHostState,
-                    LocalBlurState provides rememberMaterial3BlurBackdrop(
+                    LocalBlurState provides rememberContentBackdrop(
                         enableBlur = themeConfig.isEnableBlur,
                         pagerState = pagerState,
                         pagerPage = pageIndex,
@@ -180,13 +189,22 @@ fun MainScreen(
                 // measured bottom navigation bar height for the pager content.
                 contentWindowInsets = WindowInsets(),
                 modifier = Modifier.fillMaxSize(),
-                bottomBar = {
-                    NavigationBar(
-                        destinations = pages,
-                        isBottomBar = true,
-                    )
-                },
                 containerColor = Color.Transparent,
+                bottomBar = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = NavigationBarHorizontalPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        GlassNavigationBar(
+                            items = pages.toNavigationItems(),
+                            selectedIndex = uiSelectedPage,
+                            onSelect = handlePageChange,
+                            backdrop = LocalBlurState.current,
+                        )
+                    }
+                },
             ) { innerPadding ->
                 Box(
                     modifier = Modifier.blurSource(),
@@ -195,38 +213,56 @@ fun MainScreen(
                 }
             }
         } else {
-            var navWidth by remember { mutableIntStateOf(0) }
+            val railState = rememberGlassNavigationRailState(initialExpanded = true)
             val density = LocalDensity.current
+            // Keep the page clear of the panel while it morphs between capsule and rail.
+            val panelWidth = GlassNavigationRailDefaults.ExpandedWidth + GlassNavigationRailDefaults.Margin * 2
+            val pageInset = with(density) { (panelWidth * railState.progress).roundToPx() }
 
             Box(
                 modifier = Modifier.fillMaxSize(),
             ) {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .blurSource(),
+                        .blurSource()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(
+                                constraints.copy(
+                                    maxWidth = (constraints.maxWidth - pageInset).coerceAtLeast(0),
+                                ),
+                            )
+                            layout(constraints.maxWidth, placeable.height) {
+                                placeable.placeRelative(pageInset, 0)
+                            }
+                        },
                 ) {
-                    Spacer(
-                        modifier = Modifier.width(
-                            with(density) { navWidth.toDp() },
-                        ),
-                    )
-
-                    Box(Modifier.weight(1f)) {
-                        content(0.dp)
-                    }
+                    content(0.dp)
                 }
 
-                NavigationBar(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .onSizeChanged {
-                            navWidth = it.width
-                        },
-                    destinations = pages,
-                    isBottomBar = false,
+                // The rail overlays the page and samples the backdrop recorded around it.
+                GlassNavigationRail(
+                    items = pages.toNavigationItems(),
+                    selectedIndex = uiSelectedPage,
+                    onSelect = handlePageChange,
+                    backdrop = LocalBlurState.current,
+                    state = railState,
+                    showToggle = false,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun List<BottomBarDestination>.toNavigationItems(): List<GlassNavigationItem> {
+    val labels = map { stringResource(it.label) }
+    return remember(this, labels) {
+        mapIndexed { index, page ->
+            GlassNavigationItem(
+                icon = page.icon,
+                label = labels[index],
+            )
         }
     }
 }

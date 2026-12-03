@@ -22,11 +22,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +83,6 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.materialkolor.PaletteStyle
-import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.quantize.QuantizerCelebi
 import com.materialkolor.score.Score
@@ -119,6 +113,13 @@ import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
 import top.yukonga.miuix.kmp.blur.textureBlurEffect
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.TextStyles
+import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
+import top.yukonga.miuix.kmp.theme.defaultTextStyles
 
 @Stable
 class ThemeConfig(
@@ -150,7 +151,6 @@ class ThemeConfig(
             _isEnableBlurExp.value = value
         }
     var isUseBackgroundSeedColor by mutableStateOf(false)
-    var bottomBarStyle by mutableStateOf(BottomBarStyle.MATERIAL3_EXPRESSIVE)
 
     fun resetBackgroundState() {
         backgroundImageLoaded = false
@@ -183,6 +183,15 @@ fun monospaceFontFamily(): FontFamily {
         FontFamily.Monospace
     }
 }
+
+/**
+ * Page background. MIUIX scaffolds sit on `surface` and lift cards to `surfaceContainer`, so
+ * everything that paints the page base must read this instead of hard-coding a role.
+ */
+val pageBackgroundColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = MiuixTheme.colorScheme.surface
 
 @Stable
 class BackgroundRenderState {
@@ -230,11 +239,6 @@ class BackgroundManager(
     fun saveEnableBlurExp(enable: Boolean) {
         config.isEnableBlurExp = enable
         settings.putBoolean("enable_blur_exp", enable)
-    }
-
-    fun saveBottomBarStyle(style: BottomBarStyle) {
-        config.bottomBarStyle = style
-        settings.putInt("bottom_bar_style", style.ordinal)
     }
 
     fun saveUseBackgroundSeedColor(enable: Boolean) {
@@ -338,7 +342,6 @@ class BackgroundManager(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun KernelSUTheme(
     dpi: Int = 0,
@@ -367,12 +370,11 @@ fun KernelSUTheme(
         settings = settings,
     )
 
-    val colorScheme = createColorScheme(
-        resolvedDarkTheme,
-        resolvedDynamicColor,
-        themeConfig,
-        backgroundRenderState,
-    )
+    val seedColor = resolveSeedColor(resolvedDynamicColor, themeConfig, backgroundRenderState)
+    val controller = rememberThemeController(seedColor, resolvedDarkTheme, themeConfig)
+    val textStyles = remember(themeConfig.isHighContrastMode, resolvedDarkTheme) {
+        defaultTextStyles().withContrastShadow(themeConfig.isHighContrastMode, resolvedDarkTheme)
+    }
 
     SystemBarController(resolvedDarkTheme)
 
@@ -391,11 +393,7 @@ fun KernelSUTheme(
         LocalDensity provides density,
         LocalBackgroundRenderState provides backgroundRenderState,
     ) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            typography = generateTypography(themeConfig),
-        ) {
+        MiuixTheme(controller = controller, textStyles = textStyles) {
             val backgroundMotionConnection = remember(backgroundRenderState) {
                 object : NestedScrollConnection {
                     override fun onPostScroll(
@@ -422,10 +420,69 @@ fun KernelSUTheme(
                     .nestedScroll(backgroundMotionConnection),
             ) {
                 BackgroundLayer(themeConfig, settings, backgroundRenderState)
-                content()
+                MaterialBridge(seedColor, resolvedDarkTheme, themeConfig) { content() }
             }
         }
     }
+}
+
+/**
+ * Builds the MIUIX [ThemeController] from the seed that also feeds [MaterialBridge], so both
+ * palettes stay in sync while screens are being migrated.
+ */
+@Composable
+private fun rememberThemeController(
+    seedColor: Int,
+    darkTheme: Boolean,
+    themeConfig: ThemeConfig,
+): ThemeController = remember(seedColor, darkTheme, themeConfig.dynamicColorSpec, themeConfig.dynamicPaletteStyle) {
+    ThemeController(
+        colorSchemeMode = if (darkTheme) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+        keyColor = Color(seedColor),
+        colorSpec = when (themeConfig.dynamicColorSpec) {
+            ColorSpec.SpecVersion.SPEC_2025 -> ThemeColorSpec.Spec2025
+            else -> ThemeColorSpec.Spec2021
+        },
+        paletteStyle = when (themeConfig.dynamicPaletteStyle) {
+            PaletteStyle.TonalSpot -> ThemePaletteStyle.TonalSpot
+            PaletteStyle.Neutral -> ThemePaletteStyle.Neutral
+            PaletteStyle.Vibrant -> ThemePaletteStyle.Vibrant
+            PaletteStyle.Expressive -> ThemePaletteStyle.Expressive
+            PaletteStyle.Rainbow -> ThemePaletteStyle.Rainbow
+            PaletteStyle.FruitSalad -> ThemePaletteStyle.FruitSalad
+            PaletteStyle.Monochrome -> ThemePaletteStyle.Monochrome
+            PaletteStyle.Fidelity -> ThemePaletteStyle.Fidelity
+            PaletteStyle.Content -> ThemePaletteStyle.Content
+        },
+        isDark = darkTheme,
+    )
+}
+
+/** High-contrast mode outlines every MIUIX text style so labels stay readable over backgrounds. */
+private fun TextStyles.withContrastShadow(enabled: Boolean, darkTheme: Boolean): TextStyles {
+    if (!enabled) return this
+
+    val shadow = Shadow(
+        offset = Offset(1.5f, 1.5f),
+        blurRadius = 0f,
+        color = if (darkTheme) Color.Black.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f),
+    )
+    return copy(
+        main = main.copy(shadow = shadow),
+        paragraph = paragraph.copy(shadow = shadow),
+        body1 = body1.copy(shadow = shadow),
+        body2 = body2.copy(shadow = shadow),
+        button = button.copy(shadow = shadow),
+        footnote1 = footnote1.copy(shadow = shadow),
+        footnote2 = footnote2.copy(shadow = shadow),
+        headline1 = headline1.copy(shadow = shadow),
+        headline2 = headline2.copy(shadow = shadow),
+        subtitle = subtitle.copy(shadow = shadow),
+        title1 = title1.copy(shadow = shadow),
+        title2 = title2.copy(shadow = shadow),
+        title3 = title3.copy(shadow = shadow),
+        title4 = title4.copy(shadow = shadow),
+    )
 }
 
 @Composable
@@ -461,7 +518,6 @@ private fun ThemeInitializer(
             themeConfig.dynamicColorSpec,
         )
         themeConfig.isEnableBlur = settings.getBoolean("enable_blur", false)
-        themeConfig.bottomBarStyle = BottomBarStyle.fromOrdinal(settings.getInt("bottom_bar_style", 0))
         cardConfig.load()
         backgroundManager.loadCustomBackground()
     }
@@ -550,9 +606,7 @@ private fun BackgroundLayer(
                     renderState.blurImageBitmap = null
                 }
             }
-            .background(
-                MaterialTheme.colorScheme.surfaceContainer,
-            ),
+            .background(pageBackgroundColor),
     )
 
     // 自定义背景
@@ -625,7 +679,7 @@ fun Modifier.blurEffect(
         }
 
         val blendColor =
-            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = blurTintAlpha)
+            MiuixTheme.colorScheme.surfaceContainer.copy(alpha = blurTintAlpha)
 
         this.then(
             Modifier
@@ -690,7 +744,7 @@ private fun Modifier.renderBackgroundFallback(
     }
     val panelBounds = remember { PanelLayoutBounds() }
 
-    val backgroundColor = MaterialTheme.colorScheme.surfaceContainer
+    val backgroundColor = pageBackgroundColor
     val dimColor = backgroundColor.copy(alpha = themeConfig.backgroundDim)
     val backgroundBitmap = renderState.imageBitmap
     val backgroundAnchor = LocalBackgroundBlurAnchor.current
@@ -878,7 +932,7 @@ fun Modifier.renderBackgroundBlur(
 
     val panelBounds = remember { PanelLayoutBounds() }
 
-    val tintColor = (tintColor ?: MaterialTheme.colorScheme.surfaceBright).copy(
+    val tintColor = (tintColor ?: MiuixTheme.colorScheme.surfaceContainer).copy(
         alpha = cardConfig.cardAlpha,
     )
     val backgroundBlurAnchor = LocalBackgroundBlurAnchor.current
@@ -1095,7 +1149,7 @@ private fun BackdropEffectScope.stretchOverscrollCompensationEffect(
     boundsInBackground: Rect,
     compensation: StretchBitmapCompensation,
 ) {
-    val inputScale = downscaleFactor.coerceAtLeast(1).toFloat()
+    val inputScale = downscaleFactor.coerceAtLeast(1f)
     val inputPadding = padding
 
     runtimeShaderEffect(
@@ -2008,89 +2062,26 @@ private fun BackgroundInitializer(
 }
 
 @Composable
-private fun generateTypography(themeConfig: ThemeConfig): androidx.compose.material3.Typography {
-    val darkMode = isInDarkTheme(themeConfig.forceDarkMode)
-
-    fun generateShadow(originalShadow: Shadow?): Shadow? {
-        if (!themeConfig.isHighContrastMode) return originalShadow
-        val shadow = originalShadow ?: Shadow(
-            offset = Offset(1.5f, 1.5f),
-            blurRadius = 0f,
-        )
-        return shadow.copy(
-            color = if (darkMode) Color.Black.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f),
-        )
-    }
-
-    fun TextStyle.applyShadow() = this.copy(shadow = generateShadow(shadow))
-    val typography = MaterialTheme.typography
-
-    return typography.copy(
-        displayLarge = typography.displayLarge.applyShadow(),
-        displayMedium = typography.displayMedium.applyShadow(),
-        displaySmall = typography.displaySmall.applyShadow(),
-        headlineLarge = typography.headlineLarge.applyShadow(),
-        headlineMedium = typography.headlineMedium.applyShadow(),
-        headlineSmall = typography.headlineSmall.applyShadow(),
-        titleLarge = typography.titleLarge.applyShadow(),
-        titleMedium = typography.titleMedium.applyShadow(),
-        titleSmall = typography.titleSmall.applyShadow(),
-        bodyLarge = typography.bodyLarge.applyShadow(),
-        bodyMedium = typography.bodyMedium.applyShadow(),
-        bodySmall = typography.bodySmall.applyShadow(),
-        labelLarge = typography.labelLarge.applyShadow(),
-        labelMedium = typography.labelMedium.applyShadow(),
-        labelSmall = typography.labelSmall.applyShadow(),
-        displayLargeEmphasized = typography.displayLargeEmphasized.applyShadow(),
-        displayMediumEmphasized = typography.displayMediumEmphasized.applyShadow(),
-        displaySmallEmphasized = typography.displaySmallEmphasized.applyShadow(),
-        headlineLargeEmphasized = typography.headlineLargeEmphasized.applyShadow(),
-        headlineMediumEmphasized = typography.headlineMediumEmphasized.applyShadow(),
-        headlineSmallEmphasized = typography.headlineSmallEmphasized.applyShadow(),
-        titleLargeEmphasized = typography.titleLargeEmphasized.applyShadow(),
-        titleMediumEmphasized = typography.titleMediumEmphasized.applyShadow(),
-        titleSmallEmphasized = typography.titleSmallEmphasized.applyShadow(),
-        bodyLargeEmphasized = typography.bodyLargeEmphasized.applyShadow(),
-        bodyMediumEmphasized = typography.bodyMediumEmphasized.applyShadow(),
-        bodySmallEmphasized = typography.bodySmallEmphasized.applyShadow(),
-        labelLargeEmphasized = typography.labelLargeEmphasized.applyShadow(),
-        labelMediumEmphasized = typography.labelMediumEmphasized.applyShadow(),
-        labelSmallEmphasized = typography.labelSmallEmphasized.applyShadow(),
-    )
-}
-
-@Composable
-private fun createColorScheme(
-    darkTheme: Boolean,
+private fun resolveSeedColor(
     dynamicColor: Boolean,
     themeConfig: ThemeConfig,
     renderState: BackgroundRenderState,
-): ColorScheme {
-    val seedColor =
-        when {
-            dynamicColor && themeConfig.isUseBackgroundSeedColor && renderState.seedColor != 0 -> {
-                renderState.seedColor
-            }
+): Int = when {
+    dynamicColor && themeConfig.isUseBackgroundSeedColor && renderState.seedColor != 0 -> {
+        renderState.seedColor
+    }
 
-            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                colorResource(id = android.R.color.system_accent1_500).toArgb()
-            }
+    dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        colorResource(id = android.R.color.system_accent1_500).toArgb()
+    }
 
-            dynamicColor -> {
-                themeConfig.monetCompatSeedColor
-            }
+    dynamicColor -> {
+        themeConfig.monetCompatSeedColor
+    }
 
-            else -> {
-                themeConfig.seedColor
-            }
-        }
-
-    return dynamicColorScheme(
-        seedColor = Color(seedColor),
-        isDark = darkTheme,
-        style = themeConfig.dynamicPaletteStyle,
-        specVersion = themeConfig.dynamicColorSpec,
-    )
+    else -> {
+        themeConfig.seedColor
+    }
 }
 
 @Composable

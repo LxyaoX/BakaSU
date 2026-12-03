@@ -39,6 +39,7 @@ spotless {
 extra["androidMinSdkVersion"] = 26
 extra["androidTargetSdkVersion"] = 37
 extra["androidCompileSdkVersion"] = 37
+extra["androidCompileSdkMinorVersion"] = 2
 extra["androidBuildToolsVersion"] = "36.1.0"
 extra["androidCompileNdkVersion"] = libs.versions.ndk.get()
 extra["androidSourceCompatibility"] = JavaVersion.VERSION_21

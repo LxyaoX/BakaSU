@@ -418,8 +418,6 @@
     <string name="manager_update_details">バージョン：%1$s（%2$d）\nアーキテクチャ：%3$s</string>
     <string name="settings_check_beta_update">ベータ版の更新を確認</string>
     <string name="settings_check_beta_update_summary">メインブランチのベータ版ビルドを自動チェックします</string>
-    <string name="enable_floating_bottom_bar">フローティング ボトム バー</string>
-    <string name="enable_floating_bottom_bar_summary">Apple スタイルのフローティング ボトム バーを使用します。</string>
     <string name="ak3_select_zip">フラッシュする AnyKernel3 の zip ファイルを選択してください</string>
     <string name="install_upload_lkm_file_summary">組み込みの LKM の代わりにカスタム .ko ファイルを使用します</string>
     <string name="skip_ksud">ksud をインストールしない</string>

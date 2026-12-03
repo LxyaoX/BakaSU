@@ -536,8 +536,6 @@
     <string name="manager_update_details">Versione: %1$s (%2$d)\nArchitettura: %3$s</string>
     <string name="settings_check_beta_update">Controlla aggiornamenti beta</string>
     <string name="settings_check_beta_update_summary">Controlla build beta automaticamente dal ramo principale</string>
-    <string name="enable_floating_bottom_bar">Barra inferiore fluttuante</string>
-    <string name="enable_floating_bottom_bar_summary">Usa barra fluttuante inferiore in stile Apple.</string>
     <string name="ak3_select_zip">Seleziona uno zip AnyKernel3 da flashare</string>
     <string name="install_upload_lkm_file_summary">Usa un file .ko personalizzato invece dell\'LKM incorporato</string>
     <string name="skip_ksud">Non installare ksud</string>

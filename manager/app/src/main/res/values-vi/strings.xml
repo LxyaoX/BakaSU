@@ -458,8 +458,6 @@
     <string name="dynamic_manager_grant_confirm_message">Ứng dụng được chọn sẽ trở thành trình quản lý động. Nếu một trình quản lý động đã được cấu hình, nó sẽ bị vô hiệu hóa ngay lập tức.\n\nThao tác này cấp quyền ở mức độ cao nhất cho thiết bị này. Nếu bạn không hiểu rõ ý nghĩa của việc này, hãy hủy bỏ.</string>
     <string name="dynamic_manager_clear_confirm_title">Dọn trình quản lý động</string>
     <string name="dynamic_manager_clear_confirm_message">Bạn có chắc mình muốn dọn cấu hình trình quản lý động?</string>
-    <string name="enable_floating_bottom_bar">Thanh phía dưới nổi</string>
-    <string name="enable_floating_bottom_bar_summary">Sử dụng thanh phía dưới nổi kiểu Apple.</string>
     <string name="module_webui_alert">Tin nhắn từ Mô-đun %s</string>
     <string name="reverse_order">Thứ tự đảo ngược</string>
     <string name="persistent">Kiên trì</string>

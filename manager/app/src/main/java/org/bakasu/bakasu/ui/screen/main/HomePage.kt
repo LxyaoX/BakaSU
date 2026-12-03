@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,23 +45,6 @@ import androidx.compose.material.icons.twotone.TaskAlt
 import androidx.compose.material.icons.twotone.Tune
 import androidx.compose.material.icons.twotone.VolunteerActivism
 import androidx.compose.material.icons.twotone.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -89,6 +71,7 @@ import kotlinx.coroutines.withContext
 import org.bakasu.bakasu.BuildConfig
 import org.bakasu.bakasu.Natives.KernelPatchImplementation
 import org.bakasu.bakasu.R
+import org.bakasu.bakasu.R.string as Strings
 import org.bakasu.bakasu.domain.model.HomeSystemInfo
 import org.bakasu.bakasu.domain.model.KernelStatus
 import org.bakasu.bakasu.domain.model.ManagerUpdateChannel
@@ -105,10 +88,8 @@ import org.bakasu.bakasu.ui.component.settings.SettingsBaseWidget
 import org.bakasu.bakasu.ui.navigation.LocalNavigator
 import org.bakasu.bakasu.ui.navigation.Route
 import org.bakasu.bakasu.ui.screen.LabelText
-import org.bakasu.bakasu.ui.theme.CardConfig
-import org.bakasu.bakasu.ui.theme.ThemeConfig
-import org.bakasu.bakasu.ui.theme.blurEffect
 import org.bakasu.bakasu.ui.theme.blurSource
+import org.bakasu.bakasu.ui.util.LocalBlurState
 import org.bakasu.bakasu.ui.util.LocalPermissionRequestInterface
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
 import org.bakasu.bakasu.ui.util.adaptiveScaffoldWindowInsets
@@ -119,13 +100,28 @@ import org.bakasu.bakasu.ui.viewmodel.HomeUiState
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.menu.WindowIconDropdownMenu
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * @author ShirkNeko
  * @date 2025/9/29.
  */
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+private val CardSpacing = 10.dp
+
 @Composable
 fun HomePage(
     bottomPadding: Dp,
@@ -150,12 +146,7 @@ fun HomePage(
 
     ReportDrawnWhen { uiState.isInitialDataLoaded }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        rememberTopAppBarState(
-            initialHeightOffset = -154f,
-            initialHeightOffsetLimit = -154f, // from debugger
-        ),
-    )
+    val scrollBehavior = MiuixScrollBehavior()
     val scrollState = rememberScrollState()
     val navigator = LocalNavigator.current
     val loadingDialog = rememberLoadingDialog()
@@ -170,7 +161,6 @@ fun HomePage(
             )
         },
         containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
         contentWindowInsets = adaptiveScaffoldWindowInsets(includeBottom = false),
         snackbarHost = {
             SwipeableSnackbarHost(
@@ -192,135 +182,14 @@ fun HomePage(
                 ),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            // 状态卡片
             if (uiState.isCoreDataLoaded) {
-                if (uiState.systemStatus.isManager && !uiState.systemStatus.isFullFeatured) {
-                    if ((
-                            uiState.systemStatus.kernelUAPIVersion
-                                ?: 1
-                            ) > uiState.systemStatus.managerUAPIVersion
-                    ) {
-                        WarningCard(
-                            message = stringResource(R.string.require_manager_version),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            onClick = {
-                                if (uiState.systemStatus.isLateLoadMode) return@WarningCard
-                                navigator.push(Route.Install(preselectedKernelUri = null))
-                            },
-                        )
-                    } else {
-                        WarningCard(
-                            message = if (uiState.systemStatus.lkmMode == true) {
-                                stringResource(R.string.require_kernel_version)
-                            } else {
-                                stringResource(R.string.require_kernel_version_gki)
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.TwoTone.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            onClick = {
-                                if (uiState.systemStatus.isLateLoadMode) return@WarningCard
-                                navigator.push(Route.Install(preselectedKernelUri = null))
-                            },
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                // 警告信息
-                if (BuildConfig.DEBUG) {
-                    WarningCard(
-                        message = stringResource(R.string.debug_version_notice),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (!uiState.systemStatus.isOfficialSignature) {
-                    WarningCard(
-                        message = stringResource(
-                            R.string.unofficial_version_notice,
-                            stringResource(R.string.app_name),
-                        ),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (BuildConfig.IS_PR_BUILD || uiState.systemStatus.isPrBuild) {
-                    WarningCard(
-                        message = stringResource(
-                            id = R.string.home_pr_build_warning,
-                        ),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (uiState.systemStatus.kernelPatchImplementation == KernelPatchImplementation.OFFICIAL) {
-                    WarningCard(
-                        message = stringResource(
-                            R.string.conflict_with_apatch,
-                        ),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (uiState.systemStatus.ksuVersion != null && !uiState.systemStatus.isRootAvailable) {
-                    WarningCard(
-                        message = stringResource(id = R.string.grant_root_failed),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.TwoTone.Error,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
+                HomeNotices(
+                    uiState = uiState,
+                    onInstall = {
+                        if (uiState.systemStatus.isLateLoadMode) return@HomeNotices
+                        navigator.push(Route.Install(preselectedKernelUri = null))
+                    },
+                )
 
                 StatusCard(
                     uiState = uiState,
@@ -347,12 +216,12 @@ fun HomePage(
                     },
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(CardSpacing))
             ManagerUpdateCard(uiState.stableManagerUpdate)
             ManagerUpdateCard(uiState.betaManagerUpdate)
             if (uiState.isBetaManagerUpdateCheckFailed) {
                 WarningCard(
-                    message = stringResource(R.string.beta_update_check_failed),
+                    message = stringResource(Strings.beta_update_check_failed),
                     icon = {
                         Icon(
                             imageVector = Icons.TwoTone.Error,
@@ -361,7 +230,7 @@ fun HomePage(
                         )
                     },
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(CardSpacing))
             }
 
             if (uiState.isExtendedDataLoaded) {
@@ -373,7 +242,6 @@ fun HomePage(
                 )
             }
 
-            // 链接卡片
             if (!uiState.isSimpleMode) {
                 DonateCard(uiState.showHomeCardIcons)
                 LearnMoreCard(uiState.showHomeCardIcons)
@@ -383,6 +251,53 @@ fun HomePage(
         }
     }
 }
+
+/** Version, build and environment notices shown above the status card. */
+@Composable
+private fun HomeNotices(
+    uiState: HomeUiState,
+    onInstall: () -> Unit,
+) {
+    val status = uiState.systemStatus
+    val notices = buildList {
+        if (status.isManager && !status.isFullFeatured) {
+            val messageRes = if ((status.kernelUAPIVersion ?: 1) > status.managerUAPIVersion) {
+                Strings.require_manager_version
+            } else if (status.lkmMode == true) {
+                Strings.require_kernel_version
+            } else {
+                Strings.require_kernel_version_gki
+            }
+            add(Notice(messageRes, onClick = onInstall))
+        }
+        if (BuildConfig.DEBUG) add(Notice(Strings.debug_version_notice))
+        if (!status.isOfficialSignature) {
+            add(Notice(Strings.unofficial_version_notice, stringResource(Strings.app_name)))
+        }
+        if (BuildConfig.IS_PR_BUILD || status.isPrBuild) add(Notice(Strings.home_pr_build_warning))
+        if (status.kernelPatchImplementation == KernelPatchImplementation.OFFICIAL) {
+            add(Notice(Strings.conflict_with_apatch))
+        }
+        if (status.ksuVersion != null && !status.isRootAvailable) add(Notice(Strings.grant_root_failed))
+    }
+
+    notices.forEach { notice ->
+        WarningCard(
+            message = if (notice.args.isEmpty()) stringResource(notice.message) else stringResource(notice.message, *notice.args),
+            icon = {
+                Icon(
+                    imageVector = Icons.TwoTone.Error,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+            onClick = notice.onClick,
+        )
+        Spacer(modifier = Modifier.height(CardSpacing))
+    }
+}
+
+private class Notice(val message: Int, vararg val args: Any, val onClick: (() -> Unit)? = null)
 
 @Composable
 private fun ManagerUpdateCard(update: ManagerUpdateInfo?) {
@@ -412,19 +327,19 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
     val enqueueManagerUpdate = koinInject<EnqueueManagerUpdateUseCase>()
     val channelTitle = stringResource(
         if (updateInfo.channel == ManagerUpdateChannel.STABLE) {
-            R.string.manager_update_stable
+            Strings.manager_update_stable
         } else {
-            R.string.manager_update_beta
+            Strings.manager_update_beta
         },
     )
     val message = if (updateInfo.channel == ManagerUpdateChannel.STABLE) {
-        stringResource(R.string.new_version_available, updateInfo.versionCode)
+        stringResource(Strings.new_version_available, updateInfo.versionCode)
     } else {
-        stringResource(R.string.beta_version_available, updateInfo.versionCode)
+        stringResource(Strings.beta_version_available, updateInfo.versionCode)
     }
-    val updateText = stringResource(R.string.module_update)
+    val updateText = stringResource(Strings.module_update)
     val details = stringResource(
-        R.string.manager_update_details,
+        Strings.manager_update_details,
         updateInfo.versionName,
         updateInfo.versionCode,
         updateInfo.abi,
@@ -447,7 +362,7 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
 
     WarningCard(
         message = message,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = MiuixTheme.colorScheme.dividerLine,
         icon = {
             Icon(
                 imageVector = Icons.TwoTone.Info,
@@ -465,115 +380,82 @@ private fun ManagerUpdateCardContent(updateInfo: ManagerUpdateInfo) {
         },
     )
 
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(CardSpacing))
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun RebootDropdownItems(
-    items: Map<Int, String>,
-    onReboot: (String) -> Unit,
-) {
-    items.onEachIndexed { index, (id, reason) ->
-        DropdownMenuItem(
-            shape = MenuDefaults.itemShape(index, items.size).shape,
-            text = { Text(stringResource(id)) },
-            onClick = { onReboot(reason) },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TopBar(
     uiState: HomeUiState,
     onReboot: (String) -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrollBehavior: ScrollBehavior,
 ) {
-    val themeConfig: ThemeConfig = koinInject()
-    val cardConfig: CardConfig = koinInject()
     val navigator = LocalNavigator.current
 
-    LargeFlexibleTopAppBar(
-        modifier = Modifier.blurEffect(),
-        title = {
-            Text(
-                text = stringResource(R.string.app_name),
-            )
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor =
-                if (themeConfig.isEnableBlur) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                },
-            scrolledContainerColor =
-                if (themeConfig.isEnableBlur) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer.copy(cardConfig.cardAlpha)
-                },
-        ),
+    GlassTopAppBar(
+        title = stringResource(Strings.app_name),
+        scrollBehavior = scrollBehavior,
+        backdrop = LocalBlurState.current,
         actions = {
-            if (uiState.isCoreDataLoaded) {
-                // SuSFS 配置按钮
-                if (uiState.systemInfo.susfsVersionSupported) {
-                    IconButton(onClick = {
-                        navigator.push(Route.SuSFSConfig)
-                    }) {
-                        Icon(
-                            imageVector = Icons.TwoTone.Tune,
-                            contentDescription = stringResource(R.string.susfs_config_setting_title),
-                        )
-                    }
+            if (!uiState.isCoreDataLoaded) return@GlassTopAppBar
+
+            if (uiState.systemInfo.susfsVersionSupported) {
+                GlassIconButton(onClick = { navigator.push(Route.SuSFSConfig) }) {
+                    Icon(
+                        imageVector = Icons.TwoTone.Tune,
+                        contentDescription = stringResource(Strings.susfs_config_setting_title),
+                        modifier = Modifier.size(28.dp),
+                        tint = MiuixTheme.colorScheme.onSurface,
+                    )
                 }
+            }
 
-                // 重启按钮
-                var showDropdown by remember { mutableStateOf(false) }
-                KsuIsValid(uiState.systemStatus) {
-                    if (uiState.systemStatus.isRootAvailable) {
-                        IconButton(onClick = {
-                            showDropdown = true
-                        }) {
-                            Icon(
-                                imageVector = Icons.TwoTone.PowerSettingsNew,
-                                contentDescription = stringResource(id = R.string.reboot),
-                            )
-
-                            DropdownMenuPopup(expanded = showDropdown, onDismissRequest = {
-                                showDropdown = false
-                            }) {
-                                DropdownMenuGroup(
-                                    shapes = MenuDefaults.groupShapes(),
-                                ) {
-                                    val pm =
-                                        LocalContext.current.getSystemService(Context.POWER_SERVICE) as PowerManager?
-                                    var methods = mapOf(
-                                        R.string.reboot to "",
-                                        R.string.reboot_soft to "soft_reboot",
-                                        R.string.reboot_recovery to "recovery",
-                                        R.string.reboot_bootloader to "bootloader",
-                                        R.string.reboot_download to "download",
-                                        R.string.reboot_edl to "edl",
-                                    )
-
-                                    @Suppress("DEPRECATION")
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && pm?.isRebootingUserspaceSupported == true) {
-                                        methods = methods + (R.string.reboot_userspace to "userspace")
-                                    }
-
-                                    RebootDropdownItems(methods, onReboot)
-                                }
-                            }
-                        }
-                    }
+            KsuIsValid(uiState.systemStatus) {
+                if (uiState.systemStatus.isRootAvailable) {
+                    RebootMenu(onReboot)
                 }
             }
         },
-        windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
-        scrollBehavior = scrollBehavior,
     )
+}
+
+/**
+ * Reboot targets. The menu opens in its own window so it never samples the page backdrop
+ * that already contains it.
+ */
+@Composable
+private fun RebootMenu(onReboot: (String) -> Unit) {
+    val pm = LocalContext.current.getSystemService(Context.POWER_SERVICE) as PowerManager?
+    val methods = buildMap {
+        put(Strings.reboot, "")
+        put(Strings.reboot_soft, "soft_reboot")
+        put(Strings.reboot_recovery, "recovery")
+        put(Strings.reboot_bootloader, "bootloader")
+        put(Strings.reboot_download, "download")
+        put(Strings.reboot_edl, "edl")
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && pm?.isRebootingUserspaceSupported == true) {
+            put(Strings.reboot_userspace, "userspace")
+        }
+    }
+    val entry = DropdownEntry(
+        items = methods.map { (label, reason) ->
+            DropdownItem(text = stringResource(label), onClick = { onReboot(reason) })
+        },
+    )
+
+    WindowIconDropdownMenu(
+        entry = entry,
+        backgroundColor = GlassTopAppBarDefaults.buttonFill(),
+        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+        minHeight = GlassTopAppBarDefaults.ButtonSize,
+        minWidth = GlassTopAppBarDefaults.ButtonSize,
+    ) {
+        Icon(
+            imageVector = Icons.TwoTone.PowerSettingsNew,
+            contentDescription = stringResource(Strings.reboot),
+            modifier = Modifier.size(28.dp),
+        )
+    }
 }
 
 @Composable
@@ -588,53 +470,38 @@ private fun StatusCard(
             onClickInstall()
         }
     }
+    val colors = MiuixTheme.colorScheme
 
     when {
         systemStatus.ksuVersion != null -> {
             val workingModeText = when {
-                systemStatus.isSafeMode -> stringResource(id = R.string.safe_mode)
-                else -> stringResource(id = R.string.home_working)
+                systemStatus.isSafeMode -> stringResource(Strings.safe_mode)
+                else -> stringResource(Strings.home_working)
             }
-
-            val workingModeSurfaceText = when {
-                systemStatus.lkmMode == true -> "LKM"
-                else -> "Built-in"
-            }
+            val workingModeSurfaceText = if (systemStatus.lkmMode == true) "LKM" else "Built-in"
 
             SettingsBaseWidget(
                 icon = Icons.TwoTone.TaskAlt,
                 iconSize = 18.dp,
                 title = workingModeText,
                 description = stringResource(
-                    R.string.home_short_info,
+                    Strings.home_short_info,
                     uiState.systemInfo.superuserCount,
                     uiState.systemInfo.moduleCount,
                 ),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = colors.primaryContainer,
                 foreContent = {
                     Spacer(Modifier.width(8.dp))
-
-                    // 工作模式标签
-                    LabelText(
-                        label = workingModeSurfaceText,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                    )
+                    LabelText(label = workingModeSurfaceText, containerColor = colors.primary)
 
                     if (systemStatus.isLateLoadMode) {
                         Spacer(Modifier.width(6.dp))
-                        LabelText(
-                            label = stringResource(id = R.string.jailbreak_mode),
-                            containerColor = MaterialTheme.colorScheme.primary,
-                        )
+                        LabelText(label = stringResource(Strings.jailbreak_mode), containerColor = colors.primary)
                     }
 
-                    // 架构标签
                     if (Os.uname().machine != "aarch64") {
                         Spacer(Modifier.width(6.dp))
-                        LabelText(
-                            label = Os.uname().machine,
-                            containerColor = MaterialTheme.colorScheme.primary,
-                        )
+                        LabelText(label = Os.uname().machine, containerColor = colors.primary)
                     }
                 },
                 onClick = onClick,
@@ -646,21 +513,20 @@ private fun StatusCard(
                 icon = Icons.TwoTone.Warning,
                 iconSize = 18.dp,
                 isError = true,
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                title = stringResource(R.string.home_not_installed),
-                description = stringResource(R.string.home_click_to_install),
+                containerColor = colors.errorContainer,
+                title = stringResource(Strings.home_not_installed),
+                description = stringResource(Strings.home_click_to_install),
                 onClick = onClick,
                 trailingContent = if (systemStatus.isSELinuxPermissive) {
                     {
                         Button(
                             onClick = onClickJailbreak,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
+                                color = colors.error,
+                                contentColor = colors.onError,
                             ),
-
                         ) {
-                            Text(stringResource(R.string.home_jailbreak))
+                            Text(stringResource(Strings.home_jailbreak))
                         }
                     }
                 } else {
@@ -673,10 +539,10 @@ private fun StatusCard(
             SettingsBaseWidget(
                 icon = Icons.TwoTone.Block,
                 iconSize = 18.dp,
-                containerColor = MaterialTheme.colorScheme.errorContainer,
+                containerColor = colors.errorContainer,
                 isError = true,
-                title = stringResource(R.string.home_unsupported),
-                description = stringResource(R.string.home_unsupported_reason),
+                title = stringResource(Strings.home_unsupported),
+                description = stringResource(Strings.home_unsupported_reason),
             )
         }
     }
@@ -687,22 +553,20 @@ fun LearnMoreCard(
     showIcon: Boolean,
 ) {
     val uriHandler = LocalUriHandler.current
-    val url = stringResource(R.string.home_learn_kernelsu_url)
+    val url = stringResource(Strings.home_learn_kernelsu_url)
 
     SegmentedColumn(
         modifier = Modifier.fillMaxWidth(),
-        title = stringResource(R.string.learn_more),
+        title = stringResource(Strings.learn_more),
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
     ) {
         item {
             SettingsBaseWidget(
                 icon = Icons.AutoMirrored.TwoTone.MenuBook.takeIf { showIcon },
                 iconPlaceholder = false,
-                title = stringResource(R.string.home_learn_kernelsu),
-                description = stringResource(R.string.home_click_to_learn_kernelsu),
-                onClick = {
-                    uriHandler.openUri(url)
-                },
+                title = stringResource(Strings.home_learn_kernelsu),
+                description = stringResource(Strings.home_click_to_learn_kernelsu),
+                onClick = { uriHandler.openUri(url) },
             )
         }
     }
@@ -715,18 +579,16 @@ fun DonateCard(
     val uriHandler = LocalUriHandler.current
     SegmentedColumn(
         modifier = Modifier.fillMaxWidth(),
-        title = stringResource(R.string.home_support_title),
+        title = stringResource(Strings.home_support_title),
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
     ) {
         item {
             SettingsBaseWidget(
                 icon = Icons.TwoTone.VolunteerActivism.takeIf { showIcon },
                 iconPlaceholder = false,
-                title = stringResource(R.string.home_support_title),
-                description = stringResource(R.string.home_support_content),
-                onClick = {
-                    uriHandler.openUri("https://patreon.com/weishu")
-                },
+                title = stringResource(Strings.home_support_title),
+                description = stringResource(Strings.home_support_content),
+                onClick = { uriHandler.openUri("https://patreon.com/weishu") },
             )
         }
     }
@@ -739,175 +601,103 @@ private fun InfoCard(
     isSimpleMode: Boolean,
     showHomeCardIcons: Boolean,
 ) {
-    val managersList = systemInfo.managersList
-
     SegmentedColumn(
-        title = stringResource(R.string.home_version_info),
+        title = stringResource(Strings.home_version_info),
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
     ) {
         item {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Smartphone.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_device_model),
-                description = systemInfo.deviceModel,
-            )
+            InfoRow(Icons.TwoTone.Smartphone, showHomeCardIcons, Strings.home_device_model, systemInfo.deviceModel)
         }
-
         item {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.DeveloperBoard.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_kernel),
-                description = systemInfo.kernelRelease,
-            )
+            InfoRow(Icons.TwoTone.DeveloperBoard, showHomeCardIcons, Strings.home_kernel, systemInfo.kernelRelease)
         }
-
-        item(
-            visible = !isSimpleMode,
-        ) {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Android.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_android_version),
-                description = systemInfo.androidVersion,
-            )
+        item(visible = !isSimpleMode) {
+            InfoRow(Icons.TwoTone.Android, showHomeCardIcons, Strings.home_android_version, systemInfo.androidVersion)
         }
-
-        item(
-            visible = systemStatus.isManager,
-        ) {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Memory.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_kernel_version),
-                description = systemStatus.ksuFullVersion.orEmpty(),
-            )
+        item(visible = systemStatus.isManager) {
+            InfoRow(Icons.TwoTone.Memory, showHomeCardIcons, Strings.home_kernel_version, systemStatus.ksuFullVersion.orEmpty())
         }
-
         item {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Tag.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_manager_version),
-                description = "${systemInfo.managerVersion.first} (${systemInfo.managerVersion.second}/${systemInfo.managerVersion.third})",
+            InfoRow(
+                Icons.TwoTone.Tag,
+                showHomeCardIcons,
+                Strings.home_manager_version,
+                "${systemInfo.managerVersion.first} (${systemInfo.managerVersion.second}/${systemInfo.managerVersion.third})",
             )
         }
-
-        item(
-            visible = !isSimpleMode && systemInfo.susfsEnabled && systemInfo.susfsVersion.isNotEmpty(),
-        ) {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Settings.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_susfs_version),
-                description = systemInfo.susfsVersion,
-            )
+        item(visible = !isSimpleMode && systemInfo.susfsEnabled && systemInfo.susfsVersion.isNotEmpty()) {
+            InfoRow(Icons.TwoTone.Settings, showHomeCardIcons, Strings.home_susfs_version, systemInfo.susfsVersion)
         }
     }
 
     SegmentedColumn(
-        title = stringResource(R.string.home_status_info),
+        title = stringResource(Strings.home_status_info),
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
     ) {
         item {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Security.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_selinux_status),
-                description = systemInfo.selinuxStatus,
-            )
+            InfoRow(Icons.TwoTone.Security, showHomeCardIcons, Strings.home_selinux_status, systemInfo.selinuxStatus)
         }
-
         item {
             val seccompDisplay = when (systemInfo.seccompStatus) {
-                -1 -> stringResource(R.string.seccomp_status_not_supported)
-                0 -> stringResource(R.string.seccomp_status_disabled)
-                1 -> stringResource(R.string.seccomp_status_strict)
-                2 -> stringResource(R.string.seccomp_status_filter)
-                else -> stringResource(R.string.seccomp_status_unknown)
+                -1 -> stringResource(Strings.seccomp_status_not_supported)
+                0 -> stringResource(Strings.seccomp_status_disabled)
+                1 -> stringResource(Strings.seccomp_status_strict)
+                2 -> stringResource(Strings.seccomp_status_filter)
+                else -> stringResource(Strings.seccomp_status_unknown)
             }
-
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.FilterList.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_seccomp_status),
-                description = seccompDisplay,
-            )
+            InfoRow(Icons.TwoTone.FilterList, showHomeCardIcons, Strings.home_seccomp_status, seccompDisplay)
         }
-
-        item(
-            visible = !isSimpleMode && managersList != null,
-        ) {
-            val signatureMap =
-                managersList?.managers.orEmpty().groupBy { it.signatureIndex }
-            val managersText = buildString {
-                signatureMap.toSortedMap().forEach { (signatureIndex, managers) ->
-                    append(managers.joinToString(", ") { "UID: ${it.uid}" })
-                    append(" ")
-                    append(
-                        when (signatureIndex) {
-                            0 -> "(${stringResource(R.string.app_name)})"
-
-                            255 -> "(${stringResource(R.string.dynamic_managerature)})"
-
-                            else -> if (signatureIndex >= 1) {
-                                "(${
-                                    stringResource(
-                                        R.string.signature_index,
-                                        signatureIndex,
-                                    )
-                                })"
-                            } else {
-                                "(${stringResource(R.string.unknown_signature)})"
-                            }
-                        },
-                    )
-                    append(" | ")
-                }
-            }.trimEnd(' ', '|')
-
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Group.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.multi_manager_list),
-                description = managersText.ifEmpty { stringResource(R.string.no_active_manager) },
-            )
+        item(visible = !isSimpleMode && systemInfo.managersList != null) {
+            InfoRow(Icons.TwoTone.Group, showHomeCardIcons, Strings.multi_manager_list, formatManagers(systemInfo))
         }
-
-        item(
-            visible = !isSimpleMode && systemStatus.isFullFeatured,
-        ) {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Tune.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_hook_type),
-                description = systemStatus.hookType,
-            )
+        item(visible = !isSimpleMode && systemStatus.isFullFeatured) {
+            InfoRow(Icons.TwoTone.Tune, showHomeCardIcons, Strings.home_hook_type, systemStatus.hookType)
         }
-
-        item(
-            visible = !isSimpleMode && systemInfo.zygiskImplement.isNotEmpty() && systemInfo.zygiskImplement != "None",
-        ) {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Extension.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_zygisk_implement),
-                description = systemInfo.zygiskImplement,
-            )
+        item(visible = !isSimpleMode && systemInfo.zygiskImplement.isNotEmpty() && systemInfo.zygiskImplement != "None") {
+            InfoRow(Icons.TwoTone.Extension, showHomeCardIcons, Strings.home_zygisk_implement, systemInfo.zygiskImplement)
         }
-
         item(
             visible = !isSimpleMode && systemInfo.metaModuleImplement.isNotEmpty() && systemInfo.metaModuleImplement != "None",
         ) {
-            SettingsBaseWidget(
-                icon = Icons.TwoTone.Extension.takeIf { showHomeCardIcons },
-                iconPlaceholder = false,
-                title = stringResource(R.string.home_meta_module_implement),
-                description = systemInfo.metaModuleImplement,
-            )
+            InfoRow(Icons.TwoTone.Extension, showHomeCardIcons, Strings.home_meta_module_implement, systemInfo.metaModuleImplement)
         }
     }
+}
+
+@Composable
+private fun InfoRow(
+    icon: ImageVector,
+    showIcon: Boolean,
+    title: Int,
+    description: String,
+) {
+    SettingsBaseWidget(
+        icon = icon.takeIf { showIcon },
+        iconPlaceholder = false,
+        title = stringResource(title),
+        description = description,
+    )
+}
+
+/** Lists active managers grouped by signature, e.g. `UID: 1000 (BakaSU) | UID: 1001 (UID: 0)`. */
+@Composable
+private fun formatManagers(systemInfo: HomeSystemInfo): String {
+    val signatureMap = systemInfo.managersList?.managers.orEmpty().groupBy { it.signatureIndex }
+    return buildString {
+        signatureMap.toSortedMap().forEach { (signatureIndex, managers) ->
+            append(managers.joinToString(", ") { "UID: ${it.uid}" })
+            append(" (")
+            append(
+                when {
+                    signatureIndex == 0 -> stringResource(Strings.app_name)
+                    signatureIndex == 255 -> stringResource(Strings.dynamic_managerature)
+                    signatureIndex >= 1 -> stringResource(Strings.signature_index, signatureIndex)
+                    else -> stringResource(Strings.unknown_signature)
+                },
+            )
+            append(") | ")
+        }
+    }.trimEnd(' ', '|').ifEmpty { stringResource(Strings.no_active_manager) }
 }

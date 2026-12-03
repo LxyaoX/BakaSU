@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package org.bakasu.bakasu.ui.component.settings
 
 import android.os.Build
@@ -11,10 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -44,12 +38,31 @@ import org.bakasu.bakasu.ui.theme.ThemeConfig
 import org.bakasu.bakasu.ui.theme.renderBackgroundBlur
 import org.bakasu.bakasu.ui.util.LocalBackgroundBlurProvided
 import org.koin.compose.koinInject
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val PADDING_HORIZONTAL = 16
 private const val PADDING_VERTICAL = 8
 
 private const val bouncyStiffness = 800f
 private const val bouncyDamping = 0.5f
+
+/** Gap between two segmented items when the group is not rendered as one blurred surface. */
+val SegmentedItemSpacing = 2.dp
+
+/** Section title above a segmented group, inset to line up with the text of its items. */
+@Composable
+fun SegmentedTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    startPadding: Dp,
+) {
+    SmallTitle(
+        text = text,
+        modifier = modifier,
+        insideMargin = PaddingValues(start = startPadding, top = PADDING_VERTICAL.dp, bottom = PADDING_VERTICAL.dp),
+    )
+}
 
 @DslMarker
 annotation class SegmentedColumnDsl
@@ -164,16 +177,7 @@ fun SegmentedColumn(
 
     Column(modifier = modifier.padding(contentPadding)) {
         if (title.isNotEmpty()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(
-                    start = PADDING_HORIZONTAL.dp,
-                    top = PADDING_VERTICAL.dp,
-                    bottom = 8.dp,
-                ),
-            )
+            SegmentedTitle(text = title, startPadding = PADDING_HORIZONTAL.dp)
         }
 
         val floatSpring = spring<Float>(dampingRatio = bouncyDamping, stiffness = bouncyStiffness)
@@ -254,7 +258,7 @@ fun SegmentedColumn(
                                     0.dp
                                 } else { // No segmented allowed in blured
                                     itemData.customTopPadding
-                                        ?: (if (isFirst) 0.dp else ListItemDefaults.SegmentedGap)
+                                        ?: (if (isFirst) 0.dp else SegmentedItemSpacing)
                                 }
                             val currentTopPadding = if (isDynamicDpSupported) {
                                 animateDpAsState(targetTopPadding, dpSpring, label = "TopPadding").value
