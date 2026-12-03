@@ -44,6 +44,10 @@ import org.bakasu.bakasu.ui.util.LocalPagerState
 import org.bakasu.bakasu.ui.util.LocalPortraitState
 import org.bakasu.bakasu.ui.util.LocalSelectedPage
 import org.bakasu.bakasu.ui.util.LocalSnackbarHost
+import org.bakasu.bakasu.ui.util.PagerGestureNestedScrollConnection
+import org.bakasu.bakasu.ui.util.PagerInterceptionMode
+import org.bakasu.bakasu.ui.util.PagerNavigationSpringSpec
+import org.bakasu.bakasu.ui.util.pagerGestureOverride
 import org.bakasu.bakasu.ui.viewmodel.HomeViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -53,10 +57,6 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
-import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
-import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
-import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 
 /** Horizontal margin between the glass navigation bar and the screen edges. */
 private val NavigationBarHorizontalPadding = 24.dp
@@ -140,6 +140,10 @@ fun MainScreen(
         LocalHandlePageChange provides handlePageChange,
         LocalSelectedPage provides uiSelectedPage,
     ) {
+        val flingBehavior = PagerDefaults.flingBehavior(
+            state = pagerState,
+            snapAnimationSpec = PagerNavigationSpringSpec,
+        )
         val content = @Composable { paddingBottom: Dp ->
             HorizontalPagerWithInteraction(
                 enableGestureOverride = false,
@@ -147,6 +151,7 @@ fun MainScreen(
                     .fillMaxSize()
                     .pagerGestureOverride(
                         pagerState = pagerState,
+                        flingBehavior = flingBehavior,
                         mode = pagerMode,
                         enabled = userScrollEnabled,
                     ),
@@ -160,10 +165,7 @@ fun MainScreen(
                         orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
                     )
                 },
-                flingBehavior = PagerDefaults.flingBehavior(
-                    state = pagerState,
-                    snapAnimationSpec = PagerNavigationSpringSpec,
-                ),
+                flingBehavior = flingBehavior,
             ) { pageIndex ->
                 if (pages.isEmpty()) return@HorizontalPagerWithInteraction
 

@@ -115,8 +115,8 @@ import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
 import top.yukonga.miuix.kmp.blur.textureBlurEffect
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.TextStyles
+import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.defaultTextStyles
@@ -2066,24 +2066,23 @@ private fun resolveSeedColor(
     dynamicColor: Boolean,
     themeConfig: ThemeConfig,
     renderState: BackgroundRenderState,
-): Int =
-    when {
-            dynamicColor && themeConfig.isUseBackgroundSeedColor && renderState.seedColor != 0 -> {
-                renderState.seedColor
-            }
+): Int = when {
+    dynamicColor && themeConfig.isUseBackgroundSeedColor && renderState.seedColor != 0 -> {
+        renderState.seedColor
+    }
 
-            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                colorResource(id = android.R.color.system_accent1_500).toArgb()
-            }
+    dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        colorResource(id = android.R.color.system_accent1_500).toArgb()
+    }
 
-            dynamicColor -> {
-                themeConfig.monetCompatSeedColor
-            }
+    dynamicColor -> {
+        themeConfig.monetCompatSeedColor
+    }
 
-            else -> {
-                themeConfig.seedColor
-            }
-        }
+    else -> {
+        themeConfig.seedColor
+    }
+}
 
 @Composable
 private fun SystemBarController(darkMode: Boolean) {
